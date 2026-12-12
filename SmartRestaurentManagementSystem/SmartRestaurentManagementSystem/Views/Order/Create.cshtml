@@ -1,0 +1,74 @@
+﻿@{
+    ViewData["Title"] = "New POS Order";
+    var tables = ViewBag.Tables as List<SmartRestaurentManagementSystem.Models.RestaurantTable> ?? new();
+    var menuItems = ViewBag.MenuItems as List<SmartRestaurentManagementSystem.Models.MenuItem> ?? new();
+}
+
+<div class="warm-card col-md-8 mx-auto p-4">
+    <h5 class="fw-bold mb-3" style="color: #2e1065;">🛒 Create Customer POS Order</h5>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger py-2 small">@TempData["Error"]</div>
+    }
+
+    <form asp-action="Create" method="post">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">Customer Name</label>
+                <input type="text" name="customerName" class="form-control" value="Walk-in Customer" required />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold small">Select Dining Table (Optional)</label>
+                <select name="restaurantTableId" class="form-select">
+                    <option value="">-- Takeaway / Parcel --</option>
+                    @foreach (var t in tables)
+                    {
+                        <option value="@t.Id">@t.TableNumber (@t.Capacity Seats) - @(t.IsOccupied ? "Occupied" : "Available")</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <label class="form-label fw-semibold small">Select Dishes & Quantities</label>
+        <div class="table-responsive border rounded mb-3" style="max-height: 320px;">
+            <table class="table table-sm align-middle mb-0">
+                <thead style="background-color: #ddd6fe;">
+                    <tr>
+                        <th style="width: 45px;">Pick</th>
+                        <th>Food Item</th>
+                        <th>Category</th>
+                        <th>Price (৳)</th>
+                        <th style="width: 100px;">Qty</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in menuItems)
+                    {
+                        <tr>
+                            <td><input type="checkbox" class="form-check-input item-check" name="menuItemIds" value="@item.Id" /></td>
+                            <td class="fw-semibold">@item.Name</td>
+                            <td class="small text-muted">@item.FoodCategory?.Name</td>
+                            <td>৳@item.Price.ToString("N2")</td>
+                            <td><input type="number" name="quantities" class="form-control form-control-sm qty-input" value="1" min="1" max="50" disabled /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-warm">Confirm Order & Generate Bill</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.item-check').forEach((checkbox) => {
+            checkbox.addEventListener('change', function () {
+                const qtyInput = this.closest('tr').querySelector('.qty-input');
+                qtyInput.disabled = !this.checked;
+            });
+        });
+    </script>
+}

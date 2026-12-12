@@ -337,6 +337,77 @@ namespace SmartRestaurentManagementSystem.Data.Migrations
                     b.ToTable("MenuItems");
                 });
 
+            modelBuilder.Entity("SmartRestaurentManagementSystem.Models.Order", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("OrderDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int?>("RestaurantTableId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RestaurantTableId");
+
+                    b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("SmartRestaurentManagementSystem.Models.OrderItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("MenuItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("SubTotal")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MenuItemId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderItems");
+                });
+
             modelBuilder.Entity("SmartRestaurentManagementSystem.Models.RestaurantTable", b =>
                 {
                     b.Property<int>("Id")
@@ -436,6 +507,34 @@ namespace SmartRestaurentManagementSystem.Data.Migrations
                     b.Navigation("FoodCategory");
                 });
 
+            modelBuilder.Entity("SmartRestaurentManagementSystem.Models.Order", b =>
+                {
+                    b.HasOne("SmartRestaurentManagementSystem.Models.RestaurantTable", "RestaurantTable")
+                        .WithMany()
+                        .HasForeignKey("RestaurantTableId");
+
+                    b.Navigation("RestaurantTable");
+                });
+
+            modelBuilder.Entity("SmartRestaurentManagementSystem.Models.OrderItem", b =>
+                {
+                    b.HasOne("SmartRestaurentManagementSystem.Models.MenuItem", "MenuItem")
+                        .WithMany()
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SmartRestaurentManagementSystem.Models.Order", "Order")
+                        .WithMany("OrderItems")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MenuItem");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("SmartRestaurentManagementSystem.Models.Company", b =>
                 {
                     b.Navigation("Users");
@@ -444,6 +543,11 @@ namespace SmartRestaurentManagementSystem.Data.Migrations
             modelBuilder.Entity("SmartRestaurentManagementSystem.Models.FoodCategory", b =>
                 {
                     b.Navigation("MenuItems");
+                });
+
+            modelBuilder.Entity("SmartRestaurentManagementSystem.Models.Order", b =>
+                {
+                    b.Navigation("OrderItems");
                 });
 #pragma warning restore 612, 618
         }

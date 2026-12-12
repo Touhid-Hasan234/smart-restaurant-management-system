@@ -1,0 +1,97 @@
+﻿@model IEnumerable<SmartRestaurentManagementSystem.Models.Order>
+@{
+    ViewData["Title"] = "Orders & POS Billing";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1" style="color: #2e1065;">🧾 Customer Orders & POS Billing</h4>
+        <p class="text-muted small mb-0">Track kitchen order status, settle bills, and download PDF customer receipts.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-warm btn-sm">+ New POS Order</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="warm-card p-5 text-center">
+        <div class="fs-1 mb-2">🧾</div>
+        <h6 class="fw-bold" style="color: #2e1065;">No Orders Placed Yet</h6>
+        <p class="text-muted small mb-3">Create your first dine-in or takeaway order to generate an instant PDF bill.</p>
+        <a asp-action="Create" class="btn btn-warm btn-sm">+ Create First Order</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var order in Model)
+        {
+            var statusBadge = order.Status switch
+            {
+                "Paid" => "bg-success",
+                "Served" => "bg-primary",
+                "Cooking" => "bg-warning text-dark",
+                _ => "bg-secondary"
+            };
+
+            <div class="col-md-6">
+                <div class="warm-card p-3 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                            <div>
+                                <span class="fw-bold" style="color: #312e81;">@order.OrderNumber</span>
+                                <span class="badge @statusBadge ms-2">@order.Status</span>
+                            </div>
+                            <span class="small text-muted">@order.OrderDate.ToLocalTime().ToString("dd MMM, hh:mm tt")</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span><strong>Customer:</strong> @order.CustomerName</span>
+                            <span><strong>Table:</strong> @(order.RestaurantTable != null ? order.RestaurantTable.TableNumber : "Takeaway")</span>
+                        </div>
+
+                        <ul class="list-group list-group-flush small mb-3 rounded">
+                            @foreach (var item in order.OrderItems)
+                            {
+                                <li class="list-group-item d-flex justify-content-between px-2 py-1" style="background-color: rgba(255,255,255,0.6);">
+                                    <span>@item.MenuItem?.Name <strong>x @item.Quantity</strong></span>
+                                    <span>৳@item.SubTotal.ToString("N2")</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+
+                    <div class="border-top pt-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-uppercase small text-muted">Total Bill</span>
+                            <span class="fs-5 fw-bold" style="color: #4c1d95;">৳@order.TotalAmount.ToString("N2")</span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-1 justify-content-between">
+                            <div class="d-flex gap-1">
+                                @if (order.Status != "Paid")
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="status" value="Cooking" />
+                                        <button type="submit" class="btn btn-outline-warning btn-sm">Cooking</button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="status" value="Served" />
+                                        <button type="submit" class="btn btn-outline-primary btn-sm">Served</button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                        <input type="hidden" name="id" value="@order.Id" />
+                                        <input type="hidden" name="status" value="Paid" />
+                                        <button type="submit" class="btn btn-success btn-sm">Mark Paid</button>
+                                    </form>
+                                }
+                            </div>
+                            <a asp-action="DownloadInvoice" asp-route-id="@order.Id" class="btn btn-warm btn-sm">📄 PDF Invoice</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
