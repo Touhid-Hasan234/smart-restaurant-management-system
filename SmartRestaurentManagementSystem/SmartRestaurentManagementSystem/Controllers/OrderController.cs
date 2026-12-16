@@ -57,7 +57,7 @@ public class OrderController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(string customerName, int? restaurantTableId, int[] menuItemIds, int[] quantities)
+    public async Task<IActionResult> Create(string customerName, int? restaurantTableId, string orderShift, int[] menuItemIds, int[] quantities)
     {
         if (menuItemIds == null || menuItemIds.Length == 0)
         {
@@ -65,12 +65,18 @@ public class OrderController : Controller
             return RedirectToAction(nameof(Create));
         }
 
+        DateTime orderTime = DateTime.Now;
+        if (orderShift == "Morning") orderTime = DateTime.Today.AddHours(9);
+        else if (orderShift == "Lunch") orderTime = DateTime.Today.AddHours(14);
+        else if (orderShift == "Evening") orderTime = DateTime.Today.AddHours(18);
+        else if (orderShift == "Dinner") orderTime = DateTime.Today.AddHours(21);
+
         var order = new Order
         {
             OrderNumber = "ORD-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
             CustomerName = string.IsNullOrWhiteSpace(customerName) ? "Walk-in Customer" : customerName,
             RestaurantTableId = restaurantTableId,
-            OrderDate = DateTime.UtcNow,
+            OrderDate = orderTime.ToUniversalTime(),
             Status = "Pending"
         };
 

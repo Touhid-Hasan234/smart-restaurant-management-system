@@ -4,10 +4,20 @@
     var users = ViewBag.UserCount ?? 0;
     var totalRevenue = (decimal)(ViewBag.TotalRevenue ?? 0m);
     var pendingRevenue = (decimal)(ViewBag.PendingRevenue ?? 0m);
+    var avgOrder = (decimal)(ViewBag.AvgOrderValue ?? 0m);
     var totalOrders = ViewBag.TotalOrders ?? 0;
     var activeOrders = ViewBag.ActiveOrders ?? 0;
+    var dineIn = ViewBag.DineInCount ?? 0;
+    var takeaway = ViewBag.TakeawayCount ?? 0;
     var availTables = ViewBag.AvailableTables ?? 0;
     var totalTables = ViewBag.TotalTables ?? 0;
+
+    var morning = (decimal)(ViewBag.MorningSales ?? 0m);
+    var lunch = (decimal)(ViewBag.LunchSales ?? 0m);
+    var evening = (decimal)(ViewBag.EveningSales ?? 0m);
+    var dinner = (decimal)(ViewBag.DinnerSales ?? 0m);
+    var maxPeak = new[] { morning, lunch, evening, dinner, 1m }.Max();
+
     var recentOrders = ViewBag.RecentOrders as List<SmartRestaurentManagementSystem.Models.Order> ?? new();
     var topItems = ViewBag.TopItems as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
 }
@@ -25,25 +35,36 @@
         border-radius: 14px;
         padding: 1.2rem;
         box-shadow: 0 6px 18px rgba(49, 46, 129, 0.08);
-        transition: transform 0.2s ease;
         height: 100%;
     }
 
-        .royal-kpi-card:hover {
-            transform: translateY(-4px);
-            border-left-color: #d97706;
-        }
-
     .royal-icon-box {
-        width: 48px;
-        height: 48px;
+        width: 46px;
+        height: 46px;
         border-radius: 12px;
         background: linear-gradient(135deg, #312e81 0%, #6d28d9 100%);
         color: #fde047;
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
+    }
+
+    .peak-bar-wrap {
+        height: 120px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        background: #ddd6fe;
+        border-radius: 10px;
+        padding: 6px;
+    }
+
+    .peak-bar {
+        width: 100%;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #4f46e5 0%, #7c3aed 100%);
+        min-height: 8px;
+        transition: height 0.4s ease;
     }
 </style>
 
@@ -51,20 +72,19 @@
     <div class="col-md-8">
         <span class="badge mb-2 px-3 py-1 fw-bold" style="background-color: #f59e0b; color: #1e1b4b;">★ ENTERPRISE POS &amp; BUSINESS INTELLIGENCE</span>
         <h3 class="fw-bold mb-1">Smart Restaurant Executive Hub</h3>
-        <p class="mb-3 opacity-75 small">Real-time revenue tracking, live dining floor status, kitchen order analytics, and instant PDF invoicing.</p>
+        <p class="mb-3 opacity-75 small">Real-time revenue tracking, peak sales hours analytics, live dining floor status, and instant PDF invoicing.</p>
         <div class="d-flex flex-wrap gap-2">
             <a asp-controller="Order" asp-action="Create" class="btn btn-sm fw-bold px-3" style="background-color: #f59e0b; color: #1e1b4b;">🛒 + New POS Order</a>
-            <a asp-controller="MenuItem" asp-action="Create" class="btn btn-outline-light btn-sm px-3">+ Add Dish</a>
+            <a asp-controller="Order" asp-action="Kitchen" class="btn btn-outline-light btn-sm px-3">👨‍🍳 Kitchen KDS</a>
             <a asp-controller="Company" asp-action="ExportPdf" class="btn btn-outline-light btn-sm px-3">📄 Branch PDF Report</a>
         </div>
     </div>
     <div class="col-md-3 text-center mt-3 mt-md-0">
-        <svg width="160" height="115" viewBox="0 0 220 150" fill="none">
-            <rect x="15" y="15" width="190" height="120" rx="18" fill="rgba(255,255,255,0.1)" stroke="#F59E0B" stroke-width="1.5" />
-            <path d="M55 95C55 68 80 50 110 50C140 50 165 68 165 95H55Z" fill="#FDE047" fill-opacity="0.9" />
-            <circle cx="110" cy="43" r="6" fill="#F59E0B" />
-            <rect x="45" y="98" width="130" height="8" rx="4" fill="#FFFFFF" />
-        </svg>
+        <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);">
+            <div class="small text-warning fw-bold">AVG. ORDER VALUE</div>
+            <div class="fs-3 fw-bold">৳@avgOrder.ToString("N0")</div>
+            <div class="small opacity-75">Dine-in: @dineIn | Parcel: @takeaway</div>
+        </div>
     </div>
 </div>
 
@@ -76,7 +96,7 @@
                     <span class="badge bg-success-subtle text-success mb-1">SETTLED SALES</span>
                     <div class="text-muted small fw-bold text-uppercase">Paid Revenue</div>
                 </div>
-                <div class="royal-icon-box" style="background: linear-gradient(135deg, #065f46 0%, #10b981 100%); color: #fff;">৳</div>
+                <div class="royal-icon-box" style="background: #059669; color: #fff;">৳</div>
             </div>
             <div class="fs-3 fw-bold my-1 text-success">৳@totalRevenue.ToString("N0")</div>
             <div class="small text-muted border-top pt-2 mt-2 d-flex justify-content-between">
@@ -137,57 +157,49 @@
         </div>
     </div>
 </div>
-<div class="row g-3">
-    <div class="col-lg-7">
+<!-- Peak Sales Hours Visual Graph + Top Selling Dishes -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
         <div class="warm-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0" style="color: #1e1b4b;">⚡ Live Recent Orders &amp; Quick Invoices</h6>
-                <a asp-controller="Order" asp-action="Index" class="btn btn-sm btn-outline-primary">View All</a>
+                <h6 class="fw-bold mb-0" style="color: #1e1b4b;">📈 Peak Sales Hours Analytics</h6>
+                <span class="badge" style="background-color: #ddd6fe; color: #312e81;">Time-of-Day Revenue</span>
             </div>
-
-            @if (!recentOrders.Any())
-            {
-                <div class="text-center py-4 text-muted small">No orders recorded yet. Click "+ New POS Order" above to create one!</div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead style="background-color: #ddd6fe; color: #1e1b4b;">
-                            <tr>
-                                <th>Order #</th>
-                                <th>Customer / Table</th>
-                                <th>Bill</th>
-                                <th>Status</th>
-                                <th>Receipt</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var ord in recentOrders)
-                            {
-                                var badge = ord.Status == "Paid" ? "bg-success" : (ord.Status == "Cooking" ? "bg-warning text-dark" : "bg-primary");
-                                <tr>
-                                    <td class="fw-semibold small">@ord.OrderNumber</td>
-                                    <td class="small">@ord.CustomerName <span class="text-muted">(@(ord.RestaurantTable?.TableNumber ?? "Parcel"))</span></td>
-                                    <td class="fw-bold small">৳@ord.TotalAmount.ToString("N0")</td>
-                                    <td><span class="badge @badge">@ord.Status</span></td>
-                                    <td><a asp-controller="Order" asp-action="DownloadInvoice" asp-route-id="@ord.Id" class="btn btn-warm py-0 px-2 small">PDF</a></td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+            <div class="row g-3 text-center pt-2">
+                <div class="col-3">
+                    <div class="small fw-bold mb-1 text-primary">৳@morning.ToString("N0")</div>
+                    <div class="peak-bar-wrap"><div class="peak-bar" style="height: @((int)((morning / maxPeak) * 100))%;"></div></div>
+                    <div class="small fw-semibold mt-2">Morning</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">6AM - 12PM</div>
                 </div>
-            }
+                <div class="col-3">
+                    <div class="small fw-bold mb-1 text-primary">৳@lunch.ToString("N0")</div>
+                    <div class="peak-bar-wrap"><div class="peak-bar" style="height: @((int)((lunch / maxPeak) * 100))%;"></div></div>
+                    <div class="small fw-semibold mt-2">Lunch</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">12PM - 5PM</div>
+                </div>
+                <div class="col-3">
+                    <div class="small fw-bold mb-1 text-primary">৳@evening.ToString("N0")</div>
+                    <div class="peak-bar-wrap"><div class="peak-bar" style="height: @((int)((evening / maxPeak) * 100))%;"></div></div>
+                    <div class="small fw-semibold mt-2">Evening</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">5PM - 8PM</div>
+                </div>
+                <div class="col-3">
+                    <div class="small fw-bold mb-1 text-primary">৳@dinner.ToString("N0")</div>
+                    <div class="peak-bar-wrap"><div class="peak-bar" style="height: @((int)((dinner / maxPeak) * 100))%;"></div></div>
+                    <div class="small fw-semibold mt-2">Dinner</div>
+                    <div class="text-muted" style="font-size: 0.7rem;">8PM - 6AM</div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="col-lg-5">
+    <div class="col-lg-6">
         <div class="warm-card p-3 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h6 class="fw-bold mb-0" style="color: #1e1b4b;">🏆 Top Selling Dishes</h6>
                 <a asp-controller="MenuItem" asp-action="Index" class="small text-decoration-none fw-semibold">Full Menu →</a>
             </div>
-
             @if (!topItems.Any())
             {
                 <div class="text-center py-4 text-muted small">Place an order to see best-selling dish analytics here.</div>
@@ -207,4 +219,45 @@
             }
         </div>
     </div>
+</div>
+
+<!-- Live Recent Orders -->
+<div class="warm-card p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0" style="color: #1e1b4b;">⚡ Live Recent Orders &amp; Quick Invoices</h6>
+        <a asp-controller="Order" asp-action="Index" class="btn btn-sm btn-outline-primary">View All Orders</a>
+    </div>
+    @if (!recentOrders.Any())
+    {
+        <div class="text-center py-3 text-muted small">No orders recorded yet.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead style="background-color: #ddd6fe; color: #1e1b4b;">
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer / Table</th>
+                        <th>Bill</th>
+                        <th>Status</th>
+                        <th>Receipt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ord in recentOrders)
+                    {
+                        var badge = ord.Status == "Paid" ? "bg-success" : (ord.Status == "Cooking" ? "bg-warning text-dark" : "bg-primary");
+                        <tr>
+                            <td class="fw-semibold small">@ord.OrderNumber</td>
+                            <td class="small">@ord.CustomerName <span class="text-muted">(@(ord.RestaurantTable?.TableNumber ?? "Parcel"))</span></td>
+                            <td class="fw-bold small">৳@ord.TotalAmount.ToString("N0")</td>
+                            <td><span class="badge @badge">@ord.Status</span></td>
+                            <td><a asp-controller="Order" asp-action="DownloadInvoice" asp-route-id="@ord.Id" class="btn btn-warm py-0 px-2 small">PDF</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

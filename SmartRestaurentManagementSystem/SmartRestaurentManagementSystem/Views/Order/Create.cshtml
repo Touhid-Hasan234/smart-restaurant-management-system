@@ -14,12 +14,12 @@
 
     <form asp-action="Create" method="post">
         <div class="row g-3 mb-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <label class="form-label fw-semibold small">Customer Name</label>
                 <input type="text" name="customerName" class="form-control" value="Walk-in Customer" required />
             </div>
-            <div class="col-md-6">
-                <label class="form-label fw-semibold small">Select Dining Table (Optional)</label>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">Select Dining Table</label>
                 <select name="restaurantTableId" class="form-select">
                     <option value="">-- Takeaway / Parcel --</option>
                     @foreach (var t in tables)
@@ -28,9 +28,19 @@
                     }
                 </select>
             </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">Order Time / Shift</label>
+                <select name="orderShift" class="form-select">
+                    <option value="Now">Current Time (Auto)</option>
+                    <option value="Morning">Morning (6AM - 12PM)</option>
+                    <option value="Lunch">Lunch (12PM - 5PM)</option>
+                    <option value="Evening">Evening (5PM - 8PM)</option>
+                    <option value="Dinner">Dinner (8PM - 6AM)</option>
+                </select>
+            </div>
         </div>
 
-        <label class="form-label fw-semibold small">Select Dishes & Quantities</label>
+        <label class="form-label fw-semibold small">Select Dishes &amp; Quantities</label>
         <div class="table-responsive border rounded mb-3" style="max-height: 320px;">
             <table class="table table-sm align-middle mb-0">
                 <thead style="background-color: #ddd6fe;">
@@ -57,7 +67,7 @@
             </table>
         </div>
 
-        <button type="submit" class="btn btn-warm">Confirm Order & Generate Bill</button>
+        <button type="submit" class="btn btn-warm">Confirm Order &amp; Generate Bill</button>
         <a asp-action="Index" class="btn btn-secondary">Cancel</a>
     </form>
 </div>
