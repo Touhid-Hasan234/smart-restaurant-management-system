@@ -3,12 +3,16 @@
     ViewData["Title"] = "Orders & POS Billing";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
     <div>
-        <h4 class="fw-bold mb-1" style="color: #2e1065;">🧾 Customer Orders & POS Billing</h4>
-        <p class="text-muted small mb-0">Track kitchen order status, settle bills, and download PDF customer receipts.</p>
+        <h4 class="fw-bold mb-1" style="color: #2e1065;">🧾 Customer Orders &amp; POS Billing</h4>
+        <p class="text-muted small mb-0">Track kitchen order status, settle bills, and download PDF/Excel sales reports.</p>
     </div>
-    <a asp-action="Create" class="btn btn-warm btn-sm">+ New POS Order</a>
+    <div class="d-flex gap-2">
+        <a asp-action="ExportSalesExcel" class="btn btn-success btn-sm">📊 Export Excel</a>
+        <a asp-action="ExportSalesPdf" class="btn btn-dark btn-sm">📄 Export Sales PDF</a>
+        <a asp-action="Create" class="btn btn-warm btn-sm">+ New POS Order</a>
+    </div>
 </div>
 
 @if (!Model.Any())

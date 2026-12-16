@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
@@ -132,8 +133,7 @@ public class OrderController : Controller
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
-
-    // 5. Download Professional Customer PDF Invoice (QuestPDF)
+    // 5. Download Single Customer PDF Invoice (QuestPDF)
     [HttpGet]
     public async Task<IActionResult> DownloadInvoice(int id)
     {
@@ -214,5 +214,91 @@ public class OrderController : Controller
         }).GeneratePdf();
 
         return File(pdfBytes, "application/pdf", $"{order.OrderNumber}.pdf");
+    }
+
+    // 6. Export All Orders to Excel (ClosedXML)
+    [HttpGet]
+    public async Task<IActionResult> ExportSalesExcel()
+    {
+        var orders = await _context.Orders
+            .Include(o => o.RestaurantTable)
+            .OrderByDescending(o => o.OrderDate)
+            .ToListAsync();
+
+        using var workbook = new XLWorkbook();
+        var sheet = workbook.Worksheets.Add("Sales Report");
+
+        sheet.Cell(1, 1).Value = "Order Number";
+        sheet.Cell(1, 2).Value = "Customer Name";
+        sheet.Cell(1, 3).Value = "Table / Type";
+        sheet.Cell(1, 4).Value = "Date & Time";
+        sheet.Cell(1, 5).Value = "Status";
+        sheet.Cell(1, 6).Value = "Total Bill (BDT)";
+        sheet.Row(1).Style.Font.Bold = true;
+
+        int row = 2;
+        foreach (var o in orders)
+        {
+            sheet.Cell(row, 1).Value = o.OrderNumber;
+            sheet.Cell(row, 2).Value = o.CustomerName;
+            sheet.Cell(row, 3).Value = o.RestaurantTable?.TableNumber ?? "Takeaway";
+            sheet.Cell(row, 4).Value = o.OrderDate.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt");
+            sheet.Cell(row, 5).Value = o.Status;
+            sheet.Cell(row, 6).Value = o.TotalAmount;
+            row++;
+        }
+
+        sheet.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+        return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Restaurant_Sales_Report.xlsx");
+    }
+
+    // 7. Export Sales Summary PDF (QuestPDF)
+    [HttpGet]
+    public async Task<IActionResult> ExportSalesPdf()
+    {
+        var orders = await _context.Orders
+            .Include(o => o.RestaurantTable)
+            .OrderByDescending(o => o.OrderDate)
+            .ToListAsync();
+
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        var pdfBytes = Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(PageSizes.A4);
+                page.Margin(30);
+                page.Header().Text("SMART RESTAURANT - EXECUTIVE SALES REPORT").Bold().FontSize(16).FontColor(Colors.DeepPurple.Darken2);
+                page.Content().PaddingVertical(10).Column(col =>
+                {
+                    col.Item().PaddingBottom(8).Text($"Total Orders: {orders.Count} | Settled Revenue: ৳{orders.Where(x => x.Status == "Paid").Sum(x => x.TotalAmount):N2}").Bold();
+                    col.Item().Table(table =>
+                    {
+                        table.ColumnsDefinition(c => { c.RelativeColumn(3); c.RelativeColumn(3); c.RelativeColumn(2); c.RelativeColumn(2); c.RelativeColumn(2); });
+                        table.Header(h =>
+                        {
+                            h.Cell().Background(Colors.DeepPurple.Lighten4).Padding(5).Text("Order #").Bold();
+                            h.Cell().Background(Colors.DeepPurple.Lighten4).Padding(5).Text("Customer").Bold();
+                            h.Cell().Background(Colors.DeepPurple.Lighten4).Padding(5).Text("Table").Bold();
+                            h.Cell().Background(Colors.DeepPurple.Lighten4).Padding(5).Text("Status").Bold();
+                            h.Cell().Background(Colors.DeepPurple.Lighten4).Padding(5).AlignRight().Text("Amount").Bold();
+                        });
+                        foreach (var o in orders)
+                        {
+                            table.Cell().BorderBottom(0.5f).Padding(5).Text(o.OrderNumber);
+                            table.Cell().BorderBottom(0.5f).Padding(5).Text(o.CustomerName);
+                            table.Cell().BorderBottom(0.5f).Padding(5).Text(o.RestaurantTable?.TableNumber ?? "Parcel");
+                            table.Cell().BorderBottom(0.5f).Padding(5).Text(o.Status);
+                            table.Cell().BorderBottom(0.5f).Padding(5).AlignRight().Text($"৳{o.TotalAmount:N0}");
+                        }
+                    });
+                });
+            });
+        }).GeneratePdf();
+
+        return File(pdfBytes, "application/pdf", "Restaurant_Sales_Report.pdf");
     }
 }
