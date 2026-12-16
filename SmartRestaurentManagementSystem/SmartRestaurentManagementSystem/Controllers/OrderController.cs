@@ -27,7 +27,20 @@ public class OrderController : Controller
         return View(orders);
     }
 
-    // 2. POS Order Creation Page
+    // 2. Live Kitchen Display System (KDS)
+    public async Task<IActionResult> Kitchen()
+    {
+        var activeOrders = await _context.Orders
+            .Include(o => o.RestaurantTable)
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.MenuItem)
+            .Where(o => o.Status == "Pending" || o.Status == "Cooking")
+            .OrderBy(o => o.OrderDate)
+            .ToListAsync();
+        return View(activeOrders);
+    }
+
+    // 3. POS Order Creation Page
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -84,7 +97,6 @@ public class OrderController : Controller
         order.TotalAmount = grandTotal;
         _context.Orders.Add(order);
 
-        // Automatically mark selected table as Occupied
         if (restaurantTableId.HasValue)
         {
             var table = await _context.RestaurantTables.FindAsync(restaurantTableId.Value);
@@ -95,7 +107,7 @@ public class OrderController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // 3. Update Order Status (Pending -> Cooking -> Served -> Paid)
+    // 4. Update Order Status (Pending -> Cooking -> Served -> Paid)
     [HttpPost]
     public async Task<IActionResult> UpdateStatus(int id, string status)
     {
@@ -106,7 +118,6 @@ public class OrderController : Controller
 
         order.Status = status;
 
-        // Free up the table once order is Paid
         if (status == "Paid" && order.RestaurantTable != null)
         {
             order.RestaurantTable.IsOccupied = false;
@@ -116,7 +127,7 @@ public class OrderController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // 4. Download Professional Customer PDF Invoice (QuestPDF)
+    // 5. Download Professional Customer PDF Invoice (QuestPDF)
     [HttpGet]
     public async Task<IActionResult> DownloadInvoice(int id)
     {
